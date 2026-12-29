@@ -1,58 +1,81 @@
+
 async function carregarAluno() {
 
     const parametros = new URLSearchParams(window.location.search);
-    const id = parametros.get("id");
+    const id = (parametros.get("id") || "").trim();
 
     if (!id) {
-        document.body.innerHTML = `
-            <h1 style="text-align:center; margin-top:50px;">
-                ID do aluno não informado.
-            </h1>
-        `;
+        mostrarErro("ID do aluno não informado.");
         return;
     }
 
     try {
 
-        const resposta = await fetch("alunos.json");
+        // Busca os dados atualizados, evitando cache antigo
+        const resposta = await fetch(
+            `alunos.json?v=${Date.now()}`,
+            { cache: "no-store" }
+        );
 
         if (!resposta.ok) {
-            throw new Error("Erro ao carregar alunos.json");
+            throw new Error("Não foi possível carregar alunos.json");
         }
 
         const alunos = await resposta.json();
 
-        const aluno = alunos.find(a => a.id === id);
+        if (!Array.isArray(alunos)) {
+            throw new Error("Formato inválido do arquivo alunos.json");
+        }
+
+        // Localiza o aluno pelo ID
+        const aluno = alunos.find(a =>
+            String(a.id).trim() === id
+        );
 
         if (!aluno) {
-            document.body.innerHTML = `
-                <h1 style="text-align:center; margin-top:50px;">
-                    Carteira não encontrada.
-                </h1>
-            `;
+            mostrarErro("Carteira não encontrada.");
             return;
         }
 
-        document.getElementById("foto").src = aluno.foto;
-        document.getElementById("nome").textContent = aluno.nome;
-        document.getElementById("instituicao").textContent = aluno.instituicao;
-        document.getElementById("curso").textContent = aluno.curso;
-        document.getElementById("matricula").textContent = aluno.matricula;
-        document.getElementById("cpf").textContent = aluno.cpf;
-        document.getElementById("nascimento").textContent = aluno.nascimento;
-        document.getElementById("validade").textContent = aluno.validade;
-        document.getElementById("status").textContent = aluno.status;
+        // Preenche os dados
+        document.getElementById("foto").src = aluno.foto || "";
+        document.getElementById("nome").textContent = aluno.nome || "";
+        document.getElementById("instituicao").textContent = aluno.instituicao || "";
+        document.getElementById("curso").textContent = aluno.curso || "";
+        document.getElementById("matricula").textContent = aluno.matricula || "";
+        document.getElementById("cpf").textContent = aluno.cpf || "";
+        document.getElementById("nascimento").textContent = aluno.nascimento || "";
+        document.getElementById("validade").textContent = aluno.validade || "";
+        document.getElementById("status").textContent = aluno.status || "NÃO INFORMADO";
 
     } catch (erro) {
 
-        console.error(erro);
+        console.error("Erro na validação:", erro);
 
-        document.body.innerHTML = `
-            <h1 style="text-align:center; margin-top:50px;">
-                Erro ao carregar os dados.
-            </h1>
-        `;
+        mostrarErro("Erro ao carregar os dados. Tente novamente.");
+
     }
+}
+
+function mostrarErro(mensagem) {
+
+    document.body.innerHTML = `
+        <div style="
+            min-height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            background:#f1f3f8;
+            font-family:Arial,sans-serif;
+            padding:20px;
+            text-align:center;
+        ">
+            <h1 style="color:#218653;font-size:28px;">
+                ${mensagem}
+            </h1>
+        </div>
+    `;
+
 }
 
 carregarAluno();
